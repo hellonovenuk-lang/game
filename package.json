@@ -1,0 +1,33 @@
+{
+  "name": "gatecrash",
+  "version": "1.0.0",
+  "description": "Gate-runner evolution game, installable PWA",
+  "scripts": {
+    "test": "vitest run",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hellonovenuk-lang/game.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hellonovenuk-lang/game/issues"
+  },
+  "homepage": "https://github.com/hellonovenuk-lang/game#readme",
+  "dependencies": {
+    "@fontsource-variable/rubik": "^5.3.1",
+    "@fontsource/lilita-one": "^5.3.1",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.170.0",
+    "typescript": "^7.1.2",
+    "vite": "^6.4.6",
+    "vitest": "^5.1.2"
+  },
+  "type": "module",
+  "private": true
+}

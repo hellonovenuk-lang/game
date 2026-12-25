@@ -1,0 +1,14 @@
+<body style="margin:0"><script type="module">
+import * as THREE from 'three';
+import { paint } from '/src/view/build.ts';
+import { planeKit, droneKit, bladeKit, mineKit, bossKit } from '/src/view/planes.ts';
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(1400,1100);document.body.append(r.domElement);
+const s=new THREE.Scene();s.background=new THREE.Color('#5fb8d8');s.add(new THREE.HemisphereLight('#dff2ff','#6b7a99',1.5));const d=new THREE.DirectionalLight('#fff',2.0);d.position.set(-4,9,5);s.add(d);
+const c=new THREE.PerspectiveCamera(30,14/11,.1,200);c.position.set(0,17,23);c.lookAt(0,0,.6);
+const m=paint('#f7f3e8','#ff4d3d','#38405c');
+for(let i=0;i<12;i++){const g=planeKit(i).bake(m);g.position.set((i%4-1.5)*4.2,0,(Math.floor(i/4)-1)*4.2-1.2);g.rotation.y=.5;s.add(g)}
+const e=paint('#c94f7c','#ffb020','#3a2350','#ff4060');
+[droneKit(),bladeKit(),mineKit()].forEach((k,i)=>{const g=k.bake(e);g.position.set(-7+i*3,0,8);s.add(g)});
+[0,1,2].forEach(i=>{const g=bossKit(i).bake(e);g.scale.setScalar(.5);g.position.set(1+i*3.6,0,8);s.add(g)});
+r.render(s,c);document.title='ok';
+</script>
