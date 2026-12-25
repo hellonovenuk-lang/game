@@ -7,10 +7,8 @@ g.translate(512,470);for(let i=0;i<16;i++){g.rotate(Math.PI/8);g.fillStyle='rgba
 const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;s.background=t;
 const cam=new THREE.PerspectiveCamera(30,1,.1,50);cam.position.set(0,2.6,8.2);cam.lookAt(0,.2,0);
 s.add(new THREE.HemisphereLight('#e8f6ff','#4a6fae',1.25));const d=new THREE.DirectionalLight('#fff4dd',2.3);d.position.set(-4,8,6);s.add(d);
-const gate=new THREE.Group(),fm=new THREE.MeshLambertMaterial({color:'#ffc71f',emissive:'#ffb300',emissiveIntensity:.35});
-for(const x of[-1.72,1.72]){const m=new THREE.Mesh(new THREE.BoxGeometry(.34,3.6,.4),fm);m.position.x=x;gate.add(m)}for(const y of[-1.75,1.75]){const m=new THREE.Mesh(new THREE.BoxGeometry(3.78,.34,.4),fm);m.position.y=y;gate.add(m)}
-gate.add(new THREE.Mesh(new THREE.PlaneGeometry(3.3,3.4),new THREE.MeshBasicMaterial({color:'#fff3c0',transparent:true,opacity:.38})));gate.position.set(0,.35,-1.2);gate.rotation.z=.07;gate.scale.setScalar(.82);s.add(gate);
-const p=planeKit(0).bake(paint('#fbf8f0','#ff4d3d','#38405c'));p.scale.setScalar(1.3);p.rotation.set(.62,-.62,.38,'YXZ');p.position.set(.12,.12,1.1);s.add(p);
-let q=7;const R=()=>(q=(q*16807)%2147483647)/2147483647;for(let i=0;i<26;i++){const a=R()*6.28,k=1.7+R()*1.1,m=new THREE.Mesh(new THREE.TetrahedronGeometry(.1+R()*.15),new THREE.MeshLambertMaterial({color:['#ffc71f','#ffffff','#ff4d3d'][i%3],flatShading:true}));m.position.set(Math.cos(a)*k,.35+Math.sin(a)*k,R()*1.4);m.rotation.set(R()*6,R()*6,0);s.add(m)}
+const cl=new THREE.MeshLambertMaterial({color:'#ffffff',flatShading:true});for(const [x,y,z,k] of [[-2.1,-1.75,-.6,1],[2.0,-1.9,-.4,1.15],[1.9,1.9,-2.5,.6],[-1.9,1.75,-2.5,.55]])for(const [a,b,r] of [[0,0,.85],[.85,-.12,.6],[-.85,-.1,.65],[.25,.38,.6]]){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(r*k,1),cl);m.scale.y=.75;m.position.set(x+a*k,y+b*k,z);s.add(m)}
+const st=(o,c)=>{const sh=new THREE.Shape();const f=t=>[-3.4+t*3.5,-2.6+t*2.5-Math.sin(t*3.14)*.75],N=24;for(let i=0;i<=N;i++){const [x,y]=f(i/N);const w=(1-i/N)*.42;(i?sh.lineTo(x+o*w*.7,y-o*w):sh.moveTo(x+o*w*.7,y-o*w))}for(let i=N;i>=0;i--){const [x,y]=f(i/N);const w=(1-i/N)*.42;sh.lineTo(x+(o+1)*w*.7,y-(o+1)*w)}const m=new THREE.Mesh(new THREE.ShapeGeometry(sh),new THREE.MeshBasicMaterial({color:c,side:2}));m.position.z=.1;s.add(m)};st(-1.5,'#ff4d3d');st(-.5,'#ffffff');st(.5,'#2b4bff');
+const p=planeKit(0).bake(paint('#fbf8f0','#ff4d3d','#38405c'));p.scale.setScalar(1.5);p.rotation.set(.62,-.62,.38,'YXZ');p.position.set(.25,.35,1);s.add(p);
 r.render(s,cam);
 </script>

@@ -25,10 +25,6 @@ export class Fx {
       this.ps.push({ x, y, z, vx: Math.cos(a) * q * v, vy: Math.sin(a) * q * v + speed * 0.25, vz: u * v - drift, life: l, max: l, s: size * (0.5 + Math.random()), r: a, vr: (Math.random() - 0.5) * 16, g: 11, c: this.c(Array.isArray(color) ? color[i % color.length] : color) });
     }
   }
-  /** Flat panel shattering into shards across its width. */
-  shards(x: number, y: number, z: number, w: number, h: number, color: string, drift: number) {
-    for (let i = 0; i < 26 && this.ps.length < MAXP; i++) { const px = (Math.random() - 0.5) * w, py = (Math.random() - 0.5) * h, l = 0.5 + Math.random() * 0.45; this.ps.push({ x: x + px, y: y + py, z, vx: px * 3.4, vy: py * 2.4 + 3, vz: -drift * (0.4 + Math.random() * 0.8), life: l, max: l, s: 0.2 + Math.random() * 0.35, r: Math.random() * 6, vr: (Math.random() - 0.5) * 18, g: 14, c: this.c(i % 4 ? color : '#ffffff') }); }
-  }
   flash(x: number, y: number, z: number, s: number, color: string, life = 0.22) { if (this.gs.length < GLOWS) this.gs.push({ x, y, z, s, t: 0, max: life, c: this.c(color) }); }
   ring(x: number, y: number, z: number, r: number, color: string, life = 0.5, flat = false) {
     const k = this.rings.reduce((a, b) => (b.t / b.max > a.t / a.max ? b : a)); k.t = 0; k.max = life; k.r = r; k.m.position.set(x, y, z); k.m.rotation.x = flat ? -Math.PI / 2 : 0; (k.m.material as THREE.MeshBasicMaterial).color.set(color); k.m.visible = true;
@@ -37,7 +33,7 @@ export class Fx {
   kick(v: number) { this.shake = Math.min(1.4, Math.max(this.shake, v)); }
   clear() { this.ps.length = 0; this.pops.length = 0; this.gs.length = 0; for (const r of this.rings) { r.t = 9; r.m.visible = false; } }
   /** follow = forward distance the camera moved this frame, so popups keep pace. */
-  update(dt: number, follow: number, cam: THREE.Camera, text: TextBatch) {
+  update(dt: number, follow: number, cam: THREE.Camera, text: TextBatch, fx = 0, fy = 0) {
     const o = this.o; this.shake = Math.max(0, this.shake - dt * 2.6);
     let w = 0;
     for (const p of this.ps) { p.life -= dt; if (p.life <= 0) continue; p.vy -= p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.r += p.vr * dt; o.position.set(p.x, p.y, p.z); o.rotation.set(p.r, p.r * 0.7, 0); o.scale.setScalar(p.s * Math.min(1, p.life / p.max * 1.8)); o.updateMatrix(); this.mesh.setMatrixAt(w, o.matrix); this.mesh.setColorAt(w, p.c); this.ps[w++] = p; }
@@ -45,9 +41,9 @@ export class Fx {
     w = 0; o.quaternion.copy(cam.quaternion);
     for (const g of this.gs) { g.t += dt; if (g.t >= g.max) continue; g.z -= follow * 0.6; const k = g.t / g.max; o.position.set(g.x, g.y, g.z); o.scale.setScalar(g.s * (0.6 + k * 0.7)); o.updateMatrix(); this.glow.setMatrixAt(w, o.matrix); this.glow.setColorAt(w, this.tmp.copy(g.c).multiplyScalar((1 - k) * (1 - k))); this.gs[w++] = g; }
     this.gs.length = w; this.glow.count = w; this.glow.instanceMatrix.needsUpdate = true; this.glow.instanceColor!.needsUpdate = true;
-    for (const r of this.rings) if (r.m.visible) { r.t += dt; const k = r.t / r.max; if (k >= 1) { r.m.visible = false; continue; } r.m.position.z -= follow; r.m.scale.setScalar(r.r * (1 - (1 - k) ** 3)); (r.m.material as THREE.MeshBasicMaterial).opacity = (1 - k) * 0.9; }
+    for (const r of this.rings) if (r.m.visible) { r.t += dt; const k = r.t / r.max; if (k >= 1) { r.m.visible = false; continue; } r.m.position.z -= follow; r.m.position.x += fx; r.m.position.y += fy; r.m.scale.setScalar(r.r * (1 - (1 - k) ** 3)); (r.m.material as THREE.MeshBasicMaterial).opacity = (1 - k) * 0.9; }
     w = 0;
-    for (const p of this.pops) { p.t += dt; const k = p.t / p.max; if (k >= 1) continue; p.z -= follow; p.y += p.vy * dt * (1 - k); const s = k < 0.15 ? 0.6 + k / 0.15 * 0.6 : 1.2 - Math.min(0.2, (k - 0.15) * 1.2); text.add(p.s, p.x, p.y, p.z, p.size * s, p.color, k > 0.65 ? (1 - k) / 0.35 : 1); this.pops[w++] = p; }
+    for (const p of this.pops) { p.t += dt; const k = p.t / p.max; if (k >= 1) continue; p.z -= follow; p.x += fx; p.y += fy + p.vy * dt * (1 - k); const s = k < 0.15 ? 0.6 + k / 0.15 * 0.6 : 1.2 - Math.min(0.2, (k - 0.15) * 1.2); text.add(p.s, p.x, p.y, p.z, p.size * s, p.color, k > 0.65 ? (1 - k) / 0.35 : 1); this.pops[w++] = p; }
     this.pops.length = w;
   }
 }
@@ -60,7 +56,7 @@ export class Trail {
   mesh: THREE.Mesh; private pts: THREE.Vector3[] = []; private pos: Float32Array; private geo = new THREE.BufferGeometry();
   constructor(scene: THREE.Scene, private n = 22, private w = 0.07) {
     this.pos = new Float32Array(n * 6); const a = new Float32Array(n * 8), idx: number[] = [];
-    for (let i = 0; i < n; i++) { const f = (1 - i / (n - 1)) ** 1.6 * 0.75; a.set([1, 1, 1, f, 1, 1, 1, f], i * 8); if (i < n - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+    for (let i = 0; i < n; i++) { const f = (1 - i / (n - 1)) ** 1.6 * 0.6; a.set([1, 1, 1, f, 1, 1, 1, f], i * 8); if (i < n - 1) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
     this.geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3)); this.geo.setAttribute('color', new THREE.BufferAttribute(a, 4)); this.geo.setIndex(idx);
     this.mesh = new THREE.Mesh(this.geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false })); this.mesh.frustumCulled = false; scene.add(this.mesh);
   }

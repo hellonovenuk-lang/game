@@ -1,60 +1,65 @@
 /** Static game data: everything designers would tweak lives here. */
-export type Stat = 'year' | 'rate' | 'range' | 'power';
-export type UpgradeId = 'year' | 'rate' | 'power' | 'income';
-export type ModuleId = 'escort' | 'pierce' | 'magnet' | 'crasher' | 'overcharge' | 'armor' | 'bounty' | 'missile';
-
-export interface Tier { name: string; year: number; dmg: number; muzzles: number; bullet: string; blurb: string }
+export type UpgradeId = 'engine' | 'fuel' | 'wings' | 'income';
+export interface Tier { name: string; blurb: string; trail: string }
 export const TIERS: Tier[] = [
-  { name: 'Paper Dart', year: 1900, dmg: 1, muzzles: 1, bullet: '#ffffff', blurb: 'One sheet. No regrets.' },
-  { name: 'Canvas Flyer', year: 1903, dmg: 1.3, muzzles: 1, bullet: '#ffe2a8', blurb: 'Twelve seconds of glory.' },
-  { name: 'Biplane', year: 1917, dmg: 1.9, muzzles: 2, bullet: '#ffd23d', blurb: 'Two wings are better than one.' },
-  { name: 'Air Racer', year: 1934, dmg: 2.9, muzzles: 2, bullet: '#ffb52e', blurb: 'Built for trophies and bad ideas.' },
-  { name: 'Warbird', year: 1944, dmg: 4, muzzles: 2, bullet: '#ff9d2e', blurb: 'Twelve cylinders of opinion.' },
-  { name: 'Sabre Jet', year: 1953, dmg: 5.6, muzzles: 3, bullet: '#ff7a3d', blurb: 'Propellers are over.' },
-  { name: 'Interceptor', year: 1974, dmg: 8.6, muzzles: 3, bullet: '#ff5d5d', blurb: 'Arrives before its own noise.' },
-  { name: 'Night Wing', year: 1999, dmg: 13, muzzles: 3, bullet: '#c77dff', blurb: 'You did not see this.' },
-  { name: 'Scramjet', year: 2035, dmg: 21, muzzles: 4, bullet: '#6fd3ff', blurb: 'Breakfast here, lunch anywhere.' },
-  { name: 'Starfighter', year: 2085, dmg: 35, muzzles: 4, bullet: '#5dff9e', blurb: 'The sky was only a suggestion.' },
-  { name: 'Halo Drive', year: 2150, dmg: 60, muzzles: 4, bullet: '#57fff0', blurb: 'It does not fly. It decides.' },
-  { name: 'Phoenix', year: 2250, dmg: 110, muzzles: 5, bullet: '#ffe45c', blurb: 'Born from one sheet of paper.' },
+  { name: 'Paper Dart', blurb: 'One sheet. No regrets.', trail: '#ffffff' },
+  { name: 'Canvas Flyer', blurb: 'Twelve seconds of glory.', trail: '#ffe2a8' },
+  { name: 'Biplane', blurb: 'Two wings are better than one.', trail: '#ffd23d' },
+  { name: 'Air Racer', blurb: 'Built for trophies and bad ideas.', trail: '#ffb52e' },
+  { name: 'Warbird', blurb: 'Twelve cylinders of opinion.', trail: '#ff9d2e' },
+  { name: 'Sabre Jet', blurb: 'Propellers are over.', trail: '#ff7a3d' },
+  { name: 'Interceptor', blurb: 'Arrives before its own noise.', trail: '#ff5d5d' },
+  { name: 'Night Wing', blurb: 'You did not see this.', trail: '#c77dff' },
+  { name: 'Scramjet', blurb: 'Breakfast here, lunch anywhere.', trail: '#6fd3ff' },
+  { name: 'Starfighter', blurb: 'The sky was only a suggestion.', trail: '#5dff9e' },
+  { name: 'Halo Drive', blurb: 'It does not fly. It decides.', trail: '#57fff0' },
+  { name: 'Phoenix', blurb: 'Born from one sheet of paper.', trail: '#ffe45c' },
 ];
-export function tierOf(year: number): number {
-  let t = 0;
-  for (let i = 0; i < TIERS.length; i++) if (year >= TIERS[i].year) t = i;
-  return t;
-}
-export function volleyDamage(year: number): number {
-  const t = TIERS[tierOf(year)];
-  return t.dmg * (year > 2250 ? 1 + (year - 2250) / 140 : 1);
-}
-export const shotsPerSecond = (rate: number) => Math.min(13, 2.3 * Math.pow(rate / 10, 0.62));
-export const rangeUnits = (range: number) => 30 + 30 * (1 - Math.exp(-Math.max(0, range - 10) / 28));
+export type Levels = Record<UpgradeId, number>;
+export const bought = (u: Levels) => u.engine + u.fuel + u.wings + u.income;
+/** Total upgrades needed to reach each aircraft: quick early evolutions, longer ones later. */
+export const EVOLVE_AT = [0, 2, 5, 9, 14, 20, 27, 35, 44, 54, 65, 77];
+export const tierFor = (u: Levels) => { const n = bought(u); let t = 0; EVOLVE_AT.forEach((e, i) => { if (n >= e) t = i; }); return t; };
 
-export interface Upgrade { id: UpgradeId; name: string; base: number; growth: number; desc: (n: number) => string }
+export interface Specs { thrust: number; cruise: number; drag: number; fuel: number; stall: number; handling: number; income: number }
+export const G = 14;
+export function specs(u: Levels): Specs {
+  const t = tierFor(u), cruise = 30 * Math.pow(1.115, t) * (1 + u.engine * 0.014), glide = 3 + 11 * (1 - Math.exp(-(u.wings + t) / 34));
+  const drag = G / (900 * glide) * Math.pow(30 / cruise, 1.1), stall = 13 + cruise * 0.12;
+  return { cruise, drag, thrust: drag * cruise * cruise, fuel: 5 + u.fuel * 0.5 + t * 0.4, stall, handling: 3.4 + Math.min(2.4, u.wings * 0.08), income: 1 + u.income * 0.1 };
+}
+export interface Upgrade { id: UpgradeId; name: string; base: number; growth: number; desc: (u: Levels) => string }
 export const UPGRADES: Upgrade[] = [
-  { id: 'year', name: 'Start year', base: 30, growth: 1.2, desc: n => String(1900 + n * 2) },
-  { id: 'rate', name: 'Fire rate', base: 30, growth: 1.2, desc: n => shotsPerSecond(10 + n).toFixed(1) + '/s' },
-  { id: 'power', name: 'Power', base: 40, growth: 1.2, desc: n => (10 + n * 1.5).toFixed(n % 2 ? 1 : 0) },
-  { id: 'income', name: 'Income', base: 50, growth: 1.24, desc: n => '+' + n * 8 + '%' },
+  { id: 'engine', name: 'Engine', base: 25, growth: 1.33, desc: u => Math.round(specs(u).cruise * 3.6) + ' km/h' },
+  { id: 'fuel', name: 'Fuel', base: 25, growth: 1.33, desc: u => specs(u).fuel.toFixed(1) + 's' },
+  { id: 'wings', name: 'Wings', base: 30, growth: 1.33, desc: u => 'Lv ' + (u.wings + 1) },
+  { id: 'income', name: 'Income', base: 40, growth: 1.36, desc: u => '+' + u.income * 10 + '%' },
 ];
 export const upgradeCost = (u: Upgrade, n: number) => Math.round((u.base * Math.pow(u.growth, n)) / 5) * 5;
 
-export interface Module { id: ModuleId; name: string; icon: string; max: number; desc: (n: number) => string }
-export const MODULES: Module[] = [
-  { id: 'escort', name: 'Escort', icon: 'escort', max: 3, desc: n => `Start every run with ${n} wingm${n > 1 ? 'e' : 'a'}n` },
-  { id: 'pierce', name: 'Needle Rounds', icon: 'pierce', max: 3, desc: n => `Shots punch through ${n} extra target${n > 1 ? 's' : ''}` },
-  { id: 'magnet', name: 'Coin Magnet', icon: 'magnet', max: 3, desc: n => `Pull in coins from ${['', 'nearby', 'half the lane', 'the whole lane'][n]}` },
-  { id: 'crasher', name: 'Gate Tuner', icon: 'crasher', max: 4, desc: n => `Gates grow ${n * 25}% further when shot` },
-  { id: 'overcharge', name: 'Overcharge', icon: 'overcharge', max: 4, desc: n => `Every 8th volley hits ${2 + n * 2}× harder` },
-  { id: 'armor', name: 'Bumper', icon: 'armor', max: 3, desc: n => `Shrug off the first ${['', 'hit', 'two hits', 'three hits'][n]} each run` },
-  { id: 'bounty', name: 'Bounty', icon: 'bounty', max: 4, desc: n => `Crates and drones pay ${n * 30}% more` },
-  { id: 'missile', name: 'Seeker', icon: 'missile', max: 4, desc: n => `Launch a homing missile every ${(3.4 - n * 0.6).toFixed(1)}s` },
+export const BIOMES = ['Paper Coast', 'Copper Canyon', 'Neon Harbour', 'Candy Clouds', 'Aurora Ice', 'Lunar Run'];
+export const biomeOf = (route: number) => (route - 1) % BIOMES.length;
+export const routeLength = (route: number) => [800, 1300, 2100, 3200, 4500, 5800][route - 1] ?? 5800 + (route - 6) * 350;
+/** What one coin is worth on a route. */
+export const pay = (route: number) => Math.pow(1.6, route - 1);
+
+/** Solid parts of each scenery model, in model units: [offset x, radius, bottom, top]. */
+export type Solid = [number, number, number, number];
+export interface Tower { x: number; w: number; h: number; d: number }
+export const TOWERS: Tower[][] = [[{ x: 0, w: 8, h: 27, d: 8 }], [{ x: -4, w: 7, h: 17, d: 7 }, { x: 4.5, w: 6, h: 25, d: 7 }], [{ x: 0, w: 10, h: 13, d: 9 }], [{ x: -7, w: 6, h: 15, d: 6 }, { x: 0, w: 7, h: 32, d: 7 }, { x: 7, w: 6, h: 20, d: 6 }]];
+export const SOLIDS: Solid[][][] = [
+  [[[0, 6, 0, 2.6], [0, 2.2, 0, 7]], [[0, 8, 0, 8.5], [0, 4, 0, 12]], [[0, 4.6, 0, 2], [0, 1.6, 0, 13]], [[0, 1.4, 0, 5.5]]],
+  [[[0, 6, 0, 16.4]], [[-5, 2.2, 0, 13], [5, 2.2, 0, 13], [-4, 3, 12.3, 15.7], [0, 3, 12.3, 15.7], [4, 3, 12.3, 15.7]], [[0, 1.3, 0, 5]], [[0, 5.4, 0, 3.8]]],
+  TOWERS.map(b => b.map(t => [t.x, t.w * 0.56, 0, t.h] as Solid)),
+  [[[0, 5.4, 0, 8.6], [0, 2.6, 0, 12.5]], [[0, 0.5, 0, 8], [0, 2.5, 7.8, 13]], [], [[0, 2.5, 6.4, 14.5]]],
+  [[[0, 7, 0, 8.4]], [[0, 4.8, 0, 9]], [[0, 6, 0, 2], [0, 3, 0, 7.5]], [[0, 3.6, 0, 10]]],
+  [[[0, 3.8, 4.2, 12]], [[0, 5.8, 0, 7]], [[0, 1.6, 7.6, 10.5], [-5.4, 3.3, 8.6, 9.5], [5.4, 3.3, 8.6, 9.5]], [[0, 5.4, 3.5, 14.5]]],
 ];
 
 export interface Livery { id: string; name: string; body: string; accent: string; dark: string; cost: number }
 export const LIVERIES: Livery[] = [
   { id: 'factory', name: 'Factory', body: '#f7f3e8', accent: '#ff4d3d', dark: '#38405c', cost: 0 },
-  { id: 'lagoon', name: 'Lagoon', body: '#19b8c4', accent: '#fff3d6', dark: '#0d4a63', cost: 400 },
+  { id: 'lagoon', name: 'Lagoon', body: '#19b8c4', accent: '#fff3d6', dark: '#0d4a63', cost: 300 },
   { id: 'hornet', name: 'Hornet', body: '#ffc71f', accent: '#22222e', dark: '#22222e', cost: 1200 },
   { id: 'rosso', name: 'Rosso', body: '#e0263c', accent: '#ffd9a0', dark: '#4a1024', cost: 3500 },
   { id: 'orchid', name: 'Orchid', body: '#8a4dff', accent: '#ff8ad4', dark: '#2b1566', cost: 10000 },
@@ -62,12 +67,6 @@ export const LIVERIES: Livery[] = [
   { id: 'jade', name: 'Jade', body: '#2fae6b', accent: '#ffe08a', dark: '#0f3d33', cost: 80000 },
   { id: 'gold', name: 'Solid Gold', body: '#ffbf2b', accent: '#fff2b8', dark: '#8a4b00', cost: 250000 },
 ];
-
-export const BIOMES = ['Paper Coast', 'Copper Canyon', 'Neon Harbour', 'Candy Clouds', 'Aurora Ice', 'High Orbit'];
-export const BOSSES = ['Iron Zeppelin', 'Dreadwing', 'The Overseer'];
-export const isBoss = (level: number) => level % 5 === 0;
-export const bossKind = (level: number) => (Math.floor(level / 5) - 1) % 3;
-export const biomeOf = (level: number) => (level - 1) % BIOMES.length;
 
 export function fmt(n: number): string {
   n = Math.round(n);

@@ -1,7 +1,7 @@
 {
-  "name": "gatecrash",
+  "name": "airmail",
   "version": "1.0.0",
-  "description": "Gate-runner evolution game, installable PWA",
+  "description": "Installable 3D flying and evolution game",
   "scripts": {
     "test": "vitest run",
     "dev": "vite",

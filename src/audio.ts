@@ -6,7 +6,7 @@ const SONGS = [ // root progression (semitones from key), key, bpm, lead shape
 ];
 export class Sound {
   ctx: AudioContext | null = null; private master!: GainNode; private sfx!: GainNode; private mus!: GainNode; private noise!: AudioBuffer; private verb!: DelayNode;
-  sfxOn = true; musicOn = true; private song = 0; private step = 0; private next = 0; private timer = 0; private energy = 0; private lastShoot = 0; private lastHit = 0; private coinN = 0; private lastCoin = 0;
+  sfxOn = true; musicOn = true; private song = 0; private step = 0; private next = 0; private timer = 0; private energy = 0; private coinN = 0; private lastCoin = 0;
   unlock() {
     if (!this.ctx) {
       const AC = window.AudioContext || (window as any).webkitAudioContext; if (!AC) return; const c = (this.ctx = new AC());
@@ -20,7 +20,7 @@ export class Sound {
   }
   suspend() { this.ctx?.suspend().catch(() => {}); }
   apply() { if (!this.ctx) return; this.sfx.gain.value = this.sfxOn ? 0.85 : 0; this.mus.gain.setTargetAtTime(this.musicOn ? 0.5 : 0, this.ctx.currentTime, 0.1); }
-  /** 0 menu, 1 flying, 2 gauntlet / boss */
+  /** 0 menu, 1 flying, 2 final approach */
   mood(song: number, energy: number) { this.song = song % SONGS.length; this.energy = energy; }
   private tone(f: number, t: number, len: number, type: OscillatorType, vol: number, out: AudioNode, f2?: number, att = 0.004) {
     const c = this.ctx!, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + len);
@@ -50,24 +50,23 @@ export class Sound {
     }
   }
   private get ok() { return !!this.ctx && this.sfxOn && this.ctx.state === 'running'; }
-  shoot(tier: number, big: boolean) {
-    if (!this.ok) return; const t = this.ctx!.currentTime; if (t - this.lastShoot < 0.075) return; this.lastShoot = t;
-    if (tier < 2) this.tone(620, t, 0.05, 'triangle', 0.07, this.sfx, 300); else if (tier < 7) { this.hiss(t, 0.05, 0.09, this.sfx, 1500, 0.8); this.tone(260, t, 0.05, 'square', 0.025, this.sfx, 110); } else this.tone(1250 - tier * 30, t, 0.09, 'sawtooth', 0.026, this.sfx, 240);
-    if (big) this.tone(190, t, 0.25, 'sawtooth', 0.12, this.sfx, 50);
+  /** Continuous wind and engine bed. */
+  flight(speed: number, engine: number, tier: number, on: boolean) {
+    if (!this.ctx) return; const c = this.ctx, t = c.currentTime;
+    if (!this.windG) { const n = c.createBufferSource(); n.buffer = this.noise; n.loop = true; this.windF = c.createBiquadFilter(); this.windF.type = 'bandpass'; this.windF.Q.value = 0.6; this.windG = c.createGain(); this.windG.gain.value = 0; n.connect(this.windF).connect(this.windG).connect(this.sfx); n.start(); this.engO = c.createOscillator(); this.engO.type = 'sawtooth'; const lp = c.createBiquadFilter(); lp.frequency.value = 520; this.engG = c.createGain(); this.engG.gain.value = 0; this.engO.connect(lp).connect(this.engG).connect(this.sfx); this.engO.start(); }
+    this.windF!.frequency.setTargetAtTime(300 + speed * 16, t, 0.1); this.windG!.gain.setTargetAtTime(on ? Math.min(0.16, speed * 0.0016) : 0, t, 0.12); this.engO!.frequency.setTargetAtTime(48 + tier * 5 + speed * 0.5, t, 0.08); this.engG!.gain.setTargetAtTime(on && tier > 0 ? engine * 0.05 : 0, t, 0.1);
   }
-  hit() { if (!this.ok) return; const t = this.ctx!.currentTime; if (t - this.lastHit < 0.05) return; this.lastHit = t; this.hiss(t, 0.04, 0.06, this.sfx, 2600, 1.4); }
-  tick(k: number) { if (!this.ok) return; const t = this.ctx!.currentTime; if (t - this.lastHit < 0.045) return; this.lastHit = t; this.tone(520 + 720 * k, t, 0.06, 'triangle', 0.1, this.sfx); }
-  gate(good: boolean, streak: number) {
-    if (!this.ok) return; const t = this.ctx!.currentTime, b = 64 + Math.min(10, streak * 2);
-    if (good) [0, 4, 7, 12].forEach((n, i) => this.tone(NOTE(b + n), t + i * 0.045, 0.26, 'triangle', 0.17, this.sfx)); else { this.tone(300, t, 0.35, 'sawtooth', 0.12, this.sfx, 85); this.tone(212, t + 0.05, 0.35, 'square', 0.06, this.sfx, 60); }
-    this.hiss(t, 0.3, 0.12, this.sfx, good ? 1000 : 700, 0.6, 'bandpass', good ? 5200 : 180);
-  }
+  private windG?: GainNode; private windF?: BiquadFilterNode; private engO?: OscillatorNode; private engG?: GainNode;
+  launch(q: number) { if (!this.ok) return; const t = this.ctx!.currentTime; this.hiss(t, 0.7, 0.3, this.sfx, 300, 0.7, 'bandpass', 3500 + q * 3000); this.tone(110, t, 0.5, 'sawtooth', 0.12, this.sfx, 420 + q * 400); if (q > 0.9) this.unlockGate(); }
+  turbo() { if (!this.ok) return; const t = this.ctx!.currentTime; this.hiss(t, 0.9, 0.25, this.sfx, 500, 0.8, 'bandpass', 5200); this.tone(160, t, 0.7, 'sawtooth', 0.1, this.sfx, 680); }
+  whoosh() { if (!this.ok) return; const t = this.ctx!.currentTime; this.hiss(t, 0.45, 0.2, this.sfx, 700, 1.2, 'bandpass', 2600); }
+  splash() { if (!this.ok) return; const t = this.ctx!.currentTime; this.hiss(t, 0.5, 0.32, this.sfx, 2600, 0.4, 'lowpass', 300); }
+  pop() { if (!this.ok) return; const t = this.ctx!.currentTime; this.hiss(t, 0.07, 0.3, this.sfx, 1800, 0.8); this.tone(700, t, 0.08, 'triangle', 0.2, this.sfx, 1300); }
   evolve() { if (!this.ok) return; const t = this.ctx!.currentTime; this.hiss(t, 0.5, 0.12, this.sfx, 400, 1.2, 'bandpass', 6000); [0, 4, 7, 12, 16, 19, 24].forEach((n, i) => { this.tone(NOTE(60 + n), t + 0.05 + i * 0.055, 0.5, 'square', 0.045, this.sfx); this.tone(NOTE(60 + n), t + 0.05 + i * 0.055, 0.6, 'triangle', 0.13, this.sfx); }); this.tone(130, t + 0.42, 0.7, 'sine', 0.35, this.sfx, 48); }
   boom(k = 1) { if (!this.ok) return; const t = this.ctx!.currentTime; this.hiss(t, 0.28 + k * 0.22, 0.2 + k * 0.12, this.sfx, 1100, 0.5, 'lowpass', 90); this.tone(140, t, 0.2 + k * 0.15, 'sine', 0.24 + k * 0.1, this.sfx, 36); }
   coin() { if (!this.ok) return; const t = this.ctx!.currentTime; if (t - this.lastCoin < 0.04) return; this.coinN = t - this.lastCoin < 0.45 ? Math.min(12, this.coinN + 1) : 0; this.lastCoin = t; const f = NOTE(83 + [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21][this.coinN]); this.tone(f, t, 0.05, 'square', 0.03, this.sfx); this.tone(f * 1.335, t + 0.045, 0.13, 'square', 0.03, this.sfx); }
   unlockGate() { if (!this.ok) return; const t = this.ctx!.currentTime; this.hiss(t, 0.18, 0.16, this.sfx, 3600, 2); [76, 83, 88].forEach((n, i) => this.tone(NOTE(n), t + i * 0.05, 0.3, 'triangle', 0.15, this.sfx)); }
   warn() { if (!this.ok) return; const t = this.ctx!.currentTime; for (let i = 0; i < 3; i++) this.tone(880, t + i * 0.14, 0.08, 'square', 0.05, this.sfx); }
-  beam() { if (!this.ok) return; const t = this.ctx!.currentTime; this.tone(900, t, 0.45, 'sawtooth', 0.12, this.sfx, 90); this.hiss(t, 0.4, 0.14, this.sfx, 3000, 0.7, 'bandpass', 300); }
   row(n: number) { if (!this.ok) return; this.tone(NOTE(67 + Math.min(24, n)), this.ctx!.currentTime, 0.16, 'square', 0.055, this.sfx); }
   ui() { if (!this.ok) return; const t = this.ctx!.currentTime; this.tone(560, t, 0.06, 'triangle', 0.15, this.sfx, 760); }
   buy() { if (!this.ok) return; const t = this.ctx!.currentTime; [72, 76, 79, 84].forEach((n, i) => this.tone(NOTE(n), t + i * 0.04, 0.16, 'triangle', 0.15, this.sfx)); }

@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Gatecrash",
-  "short_name": "Gatecrash",
-  "description": "Fly through gates, grow your numbers, and evolve a paper plane into a starship.",
+  "name": "Airmail",
+  "short_name": "Airmail",
+  "description": "Launch, steer and glide a paper plane across the world, and evolve it into a starship.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
