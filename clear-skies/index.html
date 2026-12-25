@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Clear skies</title>
+<meta name="claude:search" content="A personal daily app that turns email, money and news into one to-do list. The top of the page is an illustrated sky that follows the real time of day, with one cloud for each thing left to do; ticking something off clears its cloud. Tabs for today, inbox, money and news. Also known as a personal dashboard, life admin app or morning briefing.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <clipPath id="puff"><path d="M40 106C14 106 3 91 6 75 8 58 22 49 37 50 37 25 62 9 86 17 99 0 133-1 147 22 171 13 195 30 193 55 210 57 219 69 216 83 214 98 200 106 184 106Z"/></clipPath>
+  </defs>
+  <symbol id="i-today" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M18.5 5.5l-1.7 1.7M7.2 16.8l-1.7 1.7"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M4 7l8 6.5L20 7"/></symbol>
+  <symbol id="i-money" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8"/><path d="M15 8.8c-.7-1-1.7-1.4-2.7-1.4-1.7 0-2.6 1.2-2.6 2.7 0 2.2.9 3.2-.7 6h6.2M8.5 12.4h5"/></symbol>
+  <symbol id="i-news" viewBox="0 0 24 24"><path d="M4 5h13v13.5a1.5 1.5 0 0 0 3 0V9h-3M4 5v13a2 2 0 0 0 2 2h12.5"/><path d="M7.5 9h6M7.5 12.5h6M7.5 16h4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5.5 12.5l4.3 4.3L18.5 8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M4 12h12M11 6.5l5.5 5.5-5.5 5.5M20.5 6v12"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="4.5" rx="1.2"/><path d="M5 9v9a1.8 1.8 0 0 0 1.8 1.8h10.4A1.8 1.8 0 0 0 19 18V9M10 13h4"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4.5 19.5l1-4L16 5a2 2 0 0 1 3 3L8.5 18.5z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
+  <symbol id="i-fwd" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></symbol>
+</svg>
+
+<header class="bar">
+  <a class="brand" href="#today">Clear skies</a>
+  <nav id="nav" aria-label="Sections">
+    <a href="#today" data-tab="today"><svg><use href="#i-today"/></svg>Today</a>
+    <a href="#inbox" data-tab="inbox"><svg><use href="#i-inbox"/></svg>Inbox<b id="n-inbox" hidden></b></a>
+    <a href="#money" data-tab="money"><svg><use href="#i-money"/></svg>Money</a>
+    <a href="#news" data-tab="news"><svg><use href="#i-news"/></svg>News</a>
+  </nav>
+  <span class="tools">
+    <button type="button" class="ib" data-act="settings" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+    <claude-share></claude-share>
+  </span>
+</header>
+
+<section class="sky" id="sky" aria-label="Your day">
+  <svg class="stars" aria-hidden="true"></svg>
+  <svg class="bow" viewBox="0 0 600 300" aria-hidden="true"><g fill="none" stroke-width="13"><path stroke="#ff8a7a" d="M20 300a280 280 0 0 1 560 0"/><path stroke="#ffd23f" d="M33 300a267 267 0 0 1 534 0"/><path stroke="#8fe3a8" d="M46 300a254 254 0 0 1 508 0"/><path stroke="#9fd0ff" d="M59 300a241 241 0 0 1 482 0"/></g></svg>
+  <i class="shoot" aria-hidden="true"></i>
+  <svg class="land" viewBox="0 0 1440 240" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <symbol id="fir" viewBox="0 0 60 100" overflow="visible">
+      <path class="trunk" d="M26 84h8v16h-8z"/>
+      <path class="leaf" d="M30 0C34 14 42 26 48 34L40 34C44 46 52 54 56 60L46 60C50 72 56 80 60 86H0C4 80 10 72 14 60L4 60C8 54 16 46 20 34L12 34C18 26 26 14 30 0Z"/>
+      <path class="leafs" d="M30 0C34 14 42 26 48 34L40 34C44 46 52 54 56 60L46 60C50 72 56 80 60 86H34C40 60 36 30 30 0Z"/>
+      <path class="snow" d="M30 0C33 10 38 19 43 27C35 24 25 30 17 27C22 19 27 10 30 0Z"/>
+    </symbol>
+    <path class="h1" d="M0 120C180 40 330 70 520 110S860 30 1060 84 1340 40 1440 78V240H0Z"/>
+    <path class="h2" d="M0 160C200 110 380 170 620 140S1000 90 1200 140 1380 150 1440 128V240H0Z"/>
+    <use href="#fir" x="590" y="92" width="32" height="54"/><use href="#fir" x="622" y="100" width="26" height="44"/><use href="#fir" x="1226" y="92" width="30" height="50"/>
+    <path class="h3" d="M0 190C240 150 420 210 720 186S1120 150 1440 188V240H0Z"/>
+    <path class="cast" d="M842 184L920 178 996 190 900 200Z"/>
+    <g transform="translate(838 116)">
+      <path class="smoke" d="M56-20C48-32 66-38 58-50 52-60 66-66 62-78"/>
+      <path class="chim" d="M50-18h11v24H50z"/>
+      <path class="wall" d="M0 20h74v46H0z"/><path class="walls" d="M48 20h26v46H48z"/>
+      <path class="roof" d="M-9 23L15-7H59L83 23Z"/><path class="snow" d="M-3 15L15-7H59L77 15C62 9 52 19 38 14 24 9 12 19-3 15Z"/>
+      <path class="door" d="M30 38h13v28H30z"/><path class="win" d="M10 32h13v13H10zM54 32h13v13H54z"/>
+    </g>
+    <use href="#fir" x="768" y="100" width="48" height="82"/><use href="#fir" x="936" y="112" width="42" height="70"/><use href="#fir" x="972" y="124" width="32" height="54"/>
+    <use href="#fir" x="300" y="116" width="44" height="74"/><use href="#fir" x="340" y="130" width="34" height="58"/><use href="#fir" x="1300" y="106" width="46" height="76"/>
+    <path class="h4" d="M0 222C300 196 560 236 860 220S1260 204 1440 224V242H0Z"/>
+  </svg>
+
+  <div class="say">
+    <p id="date"></p>
+    <h1 id="head">Looking at your day</h1>
+    <p id="brief" aria-live="polite"></p>
+    <div class="acts" id="acts"></div>
+    <form id="add" autocomplete="off">
+      <label for="addin" class="vh">Add to your list</label>
+      <input id="addin" type="text" placeholder="Ring the dentist tomorrow at 3pm" enterkeyhint="done">
+      <button type="submit">Add</button>
+      <p id="hint"></p>
+    </form>
+  </div>
+  <div class="air"><span class="orbit"><svg viewBox="-50 -50 100 100" aria-hidden="true"><g class="orb"></g></svg></span><div class="clouds"></div></div>
+</section>
+
+<main>
+  <p id="notice" role="status" hidden></p>
+  <section class="view" id="v-today">
+    <div id="list"></div>
+    <aside id="side" aria-label="Overviews"></aside>
+  </section>
+  <section class="view" id="v-inbox" hidden><div id="mail"></div></section>
+  <section class="view" id="v-money" hidden>
+    <div id="m-strip"></div>
+    <div id="m-top"></div>
+    <figure id="m-fig"><figcaption id="m-cap"></figcaption><div class="plot"><svg id="chart" role="img"></svg><div id="tip" hidden></div></div></figure>
+    <div class="cols"><div id="m-cats"></div><div id="m-reg"></div></div>
+    <div id="m-mail"></div>
+    <section id="m-pay">
+      <div class="payhead"><h2>Payments</h2><label class="vh" for="paysearch">Search payments</label><input id="paysearch" type="search" placeholder="Search payments"></div>
+      <div id="m-list"></div>
+    </section>
+    <input id="file" type="file" accept=".csv,.tsv,.txt,text/csv" multiple hidden>
+  </section>
+  <section class="view" id="v-news" hidden>
+    <div id="topics"></div>
+    <form id="addtopic" autocomplete="off"><label class="vh" for="topicin">Add a topic</label><input id="topicin" type="text" maxlength="60" placeholder="Add a topic, such as Everton or electric cars"><button type="submit">Add topic</button></form>
+    <div id="stories"></div>
+  </section>
+</main>
+
+<dialog id="edit" aria-labelledby="ed-h">
+  <form method="dialog" id="editform">
+    <h2 id="ed-h">Edit</h2>
+    <label for="ed-title">What needs doing</label><input id="ed-title" type="text" required>
+    <div class="two"><div><label for="ed-due">Day</label><input id="ed-due" type="date"></div><div><label for="ed-time">Time</label><input id="ed-time" type="time"></div></div>
+    <label for="ed-rep">Repeats</label>
+    <select id="ed-rep"><option value="">Never</option><option value="daily">Every day</option><option value="weekdays">Every weekday</option><option value="weekly">Every week</option><option value="monthly">Every month</option><option value="yearly">Every year</option></select>
+    <label for="ed-note">Notes</label><textarea id="ed-note" rows="3"></textarea>
+    <p id="ed-link"></p>
+    <div class="foot"><button type="button" class="big" id="ed-done">Tick it off</button><button type="submit">Save</button><button type="button" class="plain" id="ed-close">Close</button><button type="button" class="plain bad" id="ed-del">Delete</button></div>
+  </form>
+</dialog>
+
+<dialog id="reader" class="sheet" aria-labelledby="rd-h"><div id="rd"></div></dialog>
+
+<dialog id="settings" aria-labelledby="st-h">
+  <form method="dialog" id="setform">
+    <h2 id="st-h">Settings</h2>
+    <label for="st-name">Your first name, for the briefing</label><input id="st-name" type="text" maxlength="40" autocomplete="off">
+    <div class="two"><div><label for="st-budget">Monthly spending limit</label><input id="st-budget" type="number" min="0" step="10" inputmode="decimal"></div><div><label for="st-cur">Currency</label><select id="st-cur"><option value="GBP">Pounds</option><option value="EUR">Euros</option><option value="USD">US dollars</option></select></div></div>
+    <label class="check"><input id="st-auto" type="checkbox"> Write my briefing the first time I open this each day</label>
+    <p class="small">Your list, payments and settings are saved privately to your account with this app. Email stays in Gmail: only a one-line note on each sorted email is kept here. Sorting, briefings and news use your Claude allowance.</p>
+    <div class="foot"><button type="submit" class="big">Save</button><button type="button" class="plain" id="st-close">Close</button><button type="button" class="plain bad" id="st-bank">Delete my payments</button></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+
+<script src="logic.js"></script>
+<script src="sky.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
